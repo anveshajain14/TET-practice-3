@@ -1,0 +1,616 @@
+{
+  "datasets": [
+    {
+      "name": "ds_weekly",
+      "displayName": "Weekly delivery performance",
+      "config": {
+        "version": "1.1",
+        "source": "SELECT f.booked_at, f.service_level, f.promised_by, f.delivery_time, oh.region AS origin_region FROM sarathi.gold.fact_shipments f JOIN sarathi.gold.dim_hubs oh ON oh.hub_code = f.origin_hub WHERE f.delivery_time IS NOT NULL AND f.delivery_time <= TIMESTAMP '2026-11-30 23:59:59'",
+        "dimensions": [
+          {
+            "name": "booked_at",
+            "expr": "booked_at"
+          },
+          {
+            "name": "service_level",
+            "expr": "service_level"
+          },
+          {
+            "name": "origin_region",
+            "expr": "origin_region"
+          }
+        ],
+        "measures": [
+          {
+            "name": "delivered_shipments",
+            "expr": "COUNT(*)"
+          },
+          {
+            "name": "on_time_shipments",
+            "expr": "COUNT(*) FILTER (WHERE delivery_time <= promised_by)"
+          },
+          {
+            "name": "on_time_rate",
+            "expr": "MEASURE(`on_time_shipments`) / MEASURE(`delivered_shipments`)",
+            "format": {
+              "type": "percentage",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 1.0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ds_region_pairs",
+      "displayName": "Delivered shipments by region pair",
+      "config": {
+        "version": "1.1",
+        "source": "SELECT f.service_level, f.promised_by, f.delivery_time, oh.region AS origin_region, dh.region AS dest_region FROM sarathi.gold.fact_shipments f JOIN sarathi.gold.dim_hubs oh ON oh.hub_code = f.origin_hub JOIN sarathi.gold.dim_hubs dh ON dh.hub_code = f.dest_hub WHERE f.delivery_time IS NOT NULL AND f.delivery_time <= TIMESTAMP '2026-11-30 23:59:59'",
+        "dimensions": [
+          {
+            "name": "service_level",
+            "expr": "service_level"
+          },
+          {
+            "name": "origin_region",
+            "expr": "origin_region"
+          },
+          {
+            "name": "dest_region",
+            "expr": "dest_region"
+          },
+          {
+            "name": "region_pair",
+            "expr": "CONCAT(origin_region, ' to ', dest_region)"
+          }
+        ],
+        "measures": [
+          {
+            "name": "delivered_shipments",
+            "expr": "COUNT(*)"
+          },
+          {
+            "name": "late_shipments",
+            "expr": "COUNT(*) FILTER (WHERE delivery_time > promised_by)"
+          },
+          {
+            "name": "late_delivery_rate",
+            "expr": "MEASURE(`late_shipments`) / MEASURE(`delivered_shipments`)",
+            "format": {
+              "type": "percentage",
+              "decimalPlaces": {
+                "type": "exact",
+                "places": 1.0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ds_hub_dwell",
+      "displayName": "Hub dwell periods",
+      "queryLines": [
+        "WITH arrivals AS (\n",
+        "    SELECT shipment_id, hub_code, event_ts AS arrival_ts\n",
+        "    FROM sarathi.gold.fact_tracking_events\n",
+        "    WHERE event_type = 'ARRIVED_HUB'\n",
+        "),\n",
+        "departures AS (\n",
+        "    SELECT shipment_id, hub_code, event_ts AS departure_ts\n",
+        "    FROM sarathi.gold.fact_tracking_events\n",
+        "    WHERE event_type = 'DEPARTED_HUB'\n",
+        "),\n",
+        "dwell AS (\n",
+        "    SELECT a.shipment_id, a.hub_code, a.arrival_ts, MIN(d.departure_ts) AS departure_ts\n",
+        "    FROM arrivals a\n",
+        "    JOIN departures d\n",
+        "      ON d.shipment_id = a.shipment_id\n",
+        "     AND d.hub_code = a.hub_code\n",
+        "     AND d.departure_ts > a.arrival_ts\n",
+        "    GROUP BY a.shipment_id, a.hub_code, a.arrival_ts\n",
+        ")\n",
+        "SELECT d.hub_code, h.hub_name, f.service_level, oh.region AS origin_region,\n",
+        "       ROUND((UNIX_TIMESTAMP(d.departure_ts) - UNIX_TIMESTAMP(d.arrival_ts)) / 3600.0, 4) AS dwell_hours\n",
+        "FROM dwell d\n",
+        "JOIN sarathi.gold.dim_hubs h ON h.hub_code = d.hub_code\n",
+        "JOIN sarathi.gold.fact_shipments f ON f.shipment_id = d.shipment_id\n",
+        "JOIN sarathi.gold.dim_hubs oh ON oh.hub_code = f.origin_hub"
+      ]
+    },
+    {
+      "name": "ds_reconciliation",
+      "displayName": "Billing reconciliation cases",
+      "queryLines": [
+        "WITH invoice_cases AS (\n",
+        "    SELECT i.invoice_id AS case_id,\n",
+        "           i.shipment_id,\n",
+        "           CASE\n",
+        "               WHEN f.shipment_id IS NULL THEN 'UNKNOWN_SHIPMENT'\n",
+        "               WHEN fi.first_invoice.invoice_id != i.invoice_id THEN 'DUPLICATE_INVOICE'\n",
+        "               WHEN i.billed_amount_inr - f.freight_inr > 1 THEN 'OVERBILLED'\n",
+        "               WHEN f.freight_inr - i.billed_amount_inr > 1 THEN 'UNDERBILLED'\n",
+        "               ELSE 'MATCHED'\n",
+        "           END AS category,\n",
+        "           i.billed_amount_inr AS amount_inr\n",
+        "    FROM sarathi.silver.invoices i\n",
+        "    LEFT JOIN sarathi.gold.fact_shipments f ON f.shipment_id = i.shipment_id\n",
+        "    LEFT JOIN (\n",
+        "        SELECT shipment_id, MIN(STRUCT(invoice_date, invoice_id)) AS first_invoice\n",
+        "        FROM sarathi.silver.invoices\n",
+        "        GROUP BY shipment_id\n",
+        "    ) fi ON fi.shipment_id = i.shipment_id\n",
+        "),\n",
+        "not_invoiced AS (\n",
+        "    SELECT CONCAT('NOT_INVOICED_', f.shipment_id) AS case_id,\n",
+        "           f.shipment_id,\n",
+        "           'NOT_INVOICED' AS category,\n",
+        "           f.freight_inr AS amount_inr\n",
+        "    FROM sarathi.gold.fact_shipments f\n",
+        "    LEFT JOIN (SELECT DISTINCT shipment_id FROM sarathi.silver.invoices) i\n",
+        "      ON i.shipment_id = f.shipment_id\n",
+        "    WHERE f.delivery_time IS NOT NULL\n",
+        "      AND f.delivery_time <= TIMESTAMP '2026-11-26 23:59:59'\n",
+        "      AND i.shipment_id IS NULL\n",
+        "),\n",
+        "cases AS (\n",
+        "    SELECT a.case_id, a.category, a.amount_inr, f.service_level, oh.region AS origin_region\n",
+        "    FROM (SELECT * FROM invoice_cases UNION ALL SELECT * FROM not_invoiced) a\n",
+        "    LEFT JOIN sarathi.gold.fact_shipments f ON f.shipment_id = a.shipment_id\n",
+        "    LEFT JOIN sarathi.gold.dim_hubs oh ON oh.hub_code = f.origin_hub\n",
+        "),\n",
+        "categories AS (\n",
+        "    SELECT explode(array('MATCHED', 'OVERBILLED', 'UNDERBILLED',\n",
+        "                         'DUPLICATE_INVOICE', 'NOT_INVOICED', 'UNKNOWN_SHIPMENT')) AS category\n",
+        ")\n",
+        "SELECT c.category,\n",
+        "       COALESCE(a.service_level, 'Unknown') AS service_level,\n",
+        "       COALESCE(a.origin_region, 'Unknown') AS origin_region,\n",
+        "       COUNT(a.case_id) AS cases,\n",
+        "       COALESCE(SUM(a.amount_inr), 0) AS amount_inr\n",
+        "FROM categories c\n",
+        "LEFT JOIN cases a ON a.category = c.category\n",
+        "GROUP BY c.category, COALESCE(a.service_level, 'Unknown'), COALESCE(a.origin_region, 'Unknown')"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "delivery_performance",
+      "displayName": "Delivery Performance",
+      "layout": [
+        {
+          "widget": {
+            "name": "weekly_on_time_trend",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_weekly",
+                  "fields": [
+                    {
+                      "name": "week_start",
+                      "expression": "DATE_TRUNC('WEEK', `booked_at`)"
+                    },
+                    {
+                      "name": "measure(on_time_rate)",
+                      "expression": "MEASURE(`on_time_rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Weekly on-time delivery rate",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "week_start",
+                  "displayName": "Booking week",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(on_time_rate)",
+                  "displayName": "On-time rate",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "late_rate_by_region_pair",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_region_pairs",
+                  "fields": [
+                    {
+                      "name": "region_pair",
+                      "expression": "`region_pair`"
+                    },
+                    {
+                      "name": "measure(late_delivery_rate)",
+                      "expression": "MEASURE(`late_delivery_rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Late-delivery rate by region pair",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "region_pair",
+                  "displayName": "Origin to destination region",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(late_delivery_rate)",
+                  "displayName": "Late-delivery rate",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "hub_dwell_time",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_hub_dwell",
+                  "fields": [
+                    {
+                      "name": "hub_code",
+                      "expression": "`hub_code`"
+                    },
+                    {
+                      "name": "median_dwell_hours",
+                      "expression": "MEDIAN(`dwell_hours`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Hub dwell time (median hours)",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "hub_code",
+                  "displayName": "Hub",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "median_dwell_hours",
+                  "displayName": "Median dwell (hours)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "reconciliation_by_category",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ds_reconciliation",
+                  "fields": [
+                    {
+                      "name": "category",
+                      "expression": "`category`"
+                    },
+                    {
+                      "name": "amount_involved_inr",
+                      "expression": "SUM(`amount_inr`)"
+                    },
+                    {
+                      "name": "cases",
+                      "expression": "SUM(`cases`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Billing reconciliation by category (INR, ex-GST)",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "category",
+                  "displayName": "Category",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "amount_involved_inr",
+                  "displayName": "Amount involved (INR)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 6,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "global_filters",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "service_level_filter",
+            "queries": [
+              {
+                "name": "q_weekly",
+                "query": {
+                  "datasetName": "ds_weekly",
+                  "fields": [
+                    {
+                      "name": "service_level",
+                      "expression": "`service_level`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_pairs",
+                "query": {
+                  "datasetName": "ds_region_pairs",
+                  "fields": [
+                    {
+                      "name": "service_level",
+                      "expression": "`service_level`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_dwell",
+                "query": {
+                  "datasetName": "ds_hub_dwell",
+                  "fields": [
+                    {
+                      "name": "service_level",
+                      "expression": "`service_level`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_recon",
+                "query": {
+                  "datasetName": "ds_reconciliation",
+                  "fields": [
+                    {
+                      "name": "service_level",
+                      "expression": "`service_level`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "frame": {
+                "showTitle": true,
+                "title": "Service level"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "service_level",
+                    "queryName": "q_weekly"
+                  },
+                  {
+                    "fieldName": "service_level",
+                    "queryName": "q_pairs"
+                  },
+                  {
+                    "fieldName": "service_level",
+                    "queryName": "q_dwell"
+                  },
+                  {
+                    "fieldName": "service_level",
+                    "queryName": "q_recon"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "origin_region_filter",
+            "queries": [
+              {
+                "name": "q_weekly",
+                "query": {
+                  "datasetName": "ds_weekly",
+                  "fields": [
+                    {
+                      "name": "origin_region",
+                      "expression": "`origin_region`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_pairs",
+                "query": {
+                  "datasetName": "ds_region_pairs",
+                  "fields": [
+                    {
+                      "name": "origin_region",
+                      "expression": "`origin_region`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_dwell",
+                "query": {
+                  "datasetName": "ds_hub_dwell",
+                  "fields": [
+                    {
+                      "name": "origin_region",
+                      "expression": "`origin_region`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_recon",
+                "query": {
+                  "datasetName": "ds_reconciliation",
+                  "fields": [
+                    {
+                      "name": "origin_region",
+                      "expression": "`origin_region`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "frame": {
+                "showTitle": true,
+                "title": "Origin region"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "origin_region",
+                    "queryName": "q_weekly"
+                  },
+                  {
+                    "fieldName": "origin_region",
+                    "queryName": "q_pairs"
+                  },
+                  {
+                    "fieldName": "origin_region",
+                    "queryName": "q_dwell"
+                  },
+                  {
+                    "fieldName": "origin_region",
+                    "queryName": "q_recon"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    }
+  ]
+}

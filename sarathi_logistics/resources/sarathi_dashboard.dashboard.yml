@@ -1,0 +1,8 @@
+# Task 6: AI/BI dashboard over the Task 4 business model.
+# The definition file lives in src/dashboards/.
+resources:
+  dashboards:
+    sarathi_delivery_performance:
+      display_name: Sarathi Delivery Performance
+      file_path: ../src/dashboards/sarathi_delivery_performance.lvdash.json
+      warehouse_id: 3835c46a023acacb

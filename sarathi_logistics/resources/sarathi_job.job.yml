@@ -1,0 +1,71 @@
+resources:
+  jobs:
+    Sarathi_daily_job:
+      name: Sarathi daily job
+      max_concurrent_runs: 1
+      timeout_seconds: 7200
+      queue:
+        enabled: true
+      parameters:
+        # Job parameters are pushed down to notebook widgets with matching names.
+        - name: catalog
+          default: ${var.catalog}
+        - name: reference_date
+          default: 2026-11-30
+        - name: event_delivery_no
+          default: "3"
+      tasks:
+        - task_key: T1_bronze
+          depends_on: []
+          timeout_seconds: 1800
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          retry_on_timeout: true
+          disable_auto_optimization: true
+          notebook_task:
+            notebook_path: ../src/T1 Landing and raw ingestion.ipynb
+            source: WORKSPACE
+        - task_key: T2_silver
+          depends_on:
+            - task_key: T1_bronze
+          timeout_seconds: 1800
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          retry_on_timeout: true
+          disable_auto_optimization: true
+          notebook_task:
+            notebook_path: ../src/T2 Trusted shipments and tracking events.ipynb
+            source: WORKSPACE
+        - task_key: T3_drivers_history
+          depends_on:
+            - task_key: T2_silver
+          timeout_seconds: 1800
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          retry_on_timeout: true
+          disable_auto_optimization: true
+          notebook_task:
+            notebook_path: ../src/T3 Driver History.ipynb
+            source: WORKSPACE
+        - task_key: T4_gold
+          depends_on:
+            - task_key: T3_drivers_history
+          timeout_seconds: 1800
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          retry_on_timeout: true
+          disable_auto_optimization: true
+          notebook_task:
+            notebook_path: ../src/T4 Freight, delivery performance and billing.ipynb
+            source: WORKSPACE
+        - task_key: T5_audit
+          depends_on:
+            - task_key: T4_gold
+          timeout_seconds: 900
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          retry_on_timeout: true
+          disable_auto_optimization: true
+          notebook_task:
+            notebook_path: ../src/T5 Audit.ipynb
+            source: WORKSPACE
