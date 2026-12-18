@@ -1,0 +1,13 @@
+case_id,shipment_id,customer_id,contract_ref,decision,credit_amount_inr,reason,clauses
+DC01,SL260489,C005,CT-STD,APPROVED,84.49,7.0 chargeable hours of delay; credit within the contract cap,"['CT-STD, Clause 3']"
+DC02,SL260490,C004,CT-FRSH,APPROVED,4006.80,12.0 chargeable hours of delay; credit within the contract cap,"['CT-FRSH, Clause 3']"
+DC03,SL260491,C009,CT-AARO,APPROVED,292.50,79.0 chargeable hours of delay; credit within the contract cap,"['CT-AARO, Clause 3']"
+DC04,SL260492,C007,CT-STD,NO_CREDIT,0.00,failed delivery attempt with excluded exception code CONSIGNEE_UNAVAILABLE,"['CT-STD, Clause 3' 'CT-STD, Clause 4']"
+DC05,SL260493,C004,CT-FRSH,APPROVED,1440.00,16.0 chargeable hours of delay; credit within the contract cap,"['CT-FRSH, Clause 3']"
+DC06,SL260494,C001,CT-NOVA,APPROVED,298.08,23.0 chargeable hours of delay; credit within the contract cap,"['CT-NOVA, Clause 3']"
+DC07,SL260495,C002,CT-URBN,REJECTED_LATE_CLAIM,0.00,claim received 8 days after the delivery date; the contract allows 5,"['CT-URBN, Clause 5']"
+DC08,SL260496,C006,CT-LUMN,NO_CREDIT,0.00,delay of -46.16 h leaves no chargeable hours after the 3.0 h grace period,"['CT-LUMN, Clause 3']"
+DC09,SL260497,C008,CT-STD,NO_CREDIT,0.00,delay of -3.28 h leaves no chargeable hours after the 2.0 h grace period,"['CT-STD, Clause 3']"
+DC10,SL260498,C003,CT-SHKT,APPROVED,462.00,32.0 chargeable hours of delay; credit within the contract cap,"['CT-SHKT, Clause 3']"
+DC11,SL260499,C010,CT-STD,NOT_ASSESSABLE,0.00,shipment not delivered by the reference date (status: DEPARTED_HUB),"['CT-STD, Clause 2']"
+DC12,SL260500,C012,CT-STD,REFER_TO_DAMAGE_CLAIM,0.00,"claim is for damaged goods, handled under the loss or damage clause, not as a delivery credit","['CT-STD, Clause 6']"

@@ -1,0 +1,23 @@
+{
+  "request": [
+    {
+      "case_id": "DC01",
+      "shipment_id": "SL260489",
+      "customer_id": "C005",
+      "claim_received_at": "2026-11-12 02:59:39",
+      "claim_text": "We request the SLA credit for SL260489; it missed the promised delivery time."
+    }
+  ],
+  "response": {
+    "decision": "APPROVED",
+    "credit_amount_inr": 84.49,
+    "contract_ref": "CT-STD",
+    "reason": "Shipment delivered before reference date, claim within 7-day window, no excluded exception codes, chargeable hours of 7.44 after 2-hour grace period, credit of 84.49 INR within approval limit",
+    "clauses": [
+      "CT-STD, Clause 2",
+      "CT-STD, Clause 3",
+      "CT-STD, Clause 4",
+      "CT-STD, Clause 5"
+    ]
+  }
+}

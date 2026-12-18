@@ -1,0 +1,104 @@
+{
+  "cases": 12,
+  "decision_accuracy": 1.0,
+  "amount_accuracy": 1.0,
+  "full_accuracy": 1.0,
+  "per_case": [
+    {
+      "case_id": "DC01",
+      "decision_agent": "APPROVED",
+      "decision_reference": "APPROVED",
+      "credit_agent": 84.49,
+      "credit_reference": 84.49,
+      "match": true
+    },
+    {
+      "case_id": "DC02",
+      "decision_agent": "APPROVED",
+      "decision_reference": "APPROVED",
+      "credit_agent": 4006.8,
+      "credit_reference": 4006.8,
+      "match": true
+    },
+    {
+      "case_id": "DC03",
+      "decision_agent": "APPROVED",
+      "decision_reference": "APPROVED",
+      "credit_agent": 292.5,
+      "credit_reference": 292.5,
+      "match": true
+    },
+    {
+      "case_id": "DC04",
+      "decision_agent": "NO_CREDIT",
+      "decision_reference": "NO_CREDIT",
+      "credit_agent": 0.0,
+      "credit_reference": 0.0,
+      "match": true
+    },
+    {
+      "case_id": "DC05",
+      "decision_agent": "APPROVED",
+      "decision_reference": "APPROVED",
+      "credit_agent": 1440.0,
+      "credit_reference": 1440.0,
+      "match": true
+    },
+    {
+      "case_id": "DC06",
+      "decision_agent": "APPROVED",
+      "decision_reference": "APPROVED",
+      "credit_agent": 298.08,
+      "credit_reference": 298.08,
+      "match": true
+    },
+    {
+      "case_id": "DC07",
+      "decision_agent": "REJECTED_LATE_CLAIM",
+      "decision_reference": "REJECTED_LATE_CLAIM",
+      "credit_agent": 0.0,
+      "credit_reference": 0.0,
+      "match": true
+    },
+    {
+      "case_id": "DC08",
+      "decision_agent": "NO_CREDIT",
+      "decision_reference": "NO_CREDIT",
+      "credit_agent": 0.0,
+      "credit_reference": 0.0,
+      "match": true
+    },
+    {
+      "case_id": "DC09",
+      "decision_agent": "NO_CREDIT",
+      "decision_reference": "NO_CREDIT",
+      "credit_agent": 0.0,
+      "credit_reference": 0.0,
+      "match": true
+    },
+    {
+      "case_id": "DC10",
+      "decision_agent": "APPROVED",
+      "decision_reference": "APPROVED",
+      "credit_agent": 462.0,
+      "credit_reference": 462.0,
+      "match": true
+    },
+    {
+      "case_id": "DC11",
+      "decision_agent": "NOT_ASSESSABLE",
+      "decision_reference": "NOT_ASSESSABLE",
+      "credit_agent": 0.0,
+      "credit_reference": 0.0,
+      "match": true
+    },
+    {
+      "case_id": "DC12",
+      "decision_agent": "REFER_TO_DAMAGE_CLAIM",
+      "decision_reference": "REFER_TO_DAMAGE_CLAIM",
+      "credit_agent": 0.0,
+      "credit_reference": 0.0,
+      "match": true
+    }
+  ]
+}

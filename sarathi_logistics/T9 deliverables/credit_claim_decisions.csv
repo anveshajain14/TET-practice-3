@@ -1,0 +1,18 @@
+case_id,clauses,contract_ref,credit_amount_inr,customer_id,decided_at,decision,reason,shipment_id
+DC01,"['CT-STD, Clause 3' 'CT-STD, Clause 5']",CT-STD,84.49,C005,2026-12-18 05:23:04.314156,APPROVED,"Shipment delivered within reference date, claim within 7-day window, no excluded exceptions, chargeable hours of 7.44 after 2-hour grace period",SL260489
+DC02,"['CT-FRSH, Clause 2' 'CT-FRSH, Clause 3' 'CT-FRSH, Clause 4'
+ 'CT-FRSH, Clause 5']",CT-FRSH,4006.8,C004,2026-12-18 05:23:22.984937,APPROVED,"Shipment delivered within reference date, claim within 7-day window, no excluded exceptions, chargeable hours after grace period result in credit of 4006.8 INR which is within approval limit",SL260490
+DC03,"['CT-AARO, Clause 2' 'CT-AARO, Clause 3' 'CT-AARO, Clause 4'
+ 'CT-AARO, Clause 5']",CT-AARO,292.5,C009,2026-12-18 05:23:42.684065,APPROVED,"Shipment delivered within reference date, claim received within 7-day window, no excluded exception codes, credit amount 292.5 INR within approval limit",SL260491
+DC04,"['CT-STD, Clause 4']",CT-STD,0.0,C007,2026-12-18 05:24:00.209944,NO_CREDIT,Failed delivery attempt has exception code CONSIGNEE_UNAVAILABLE which is excluded by the contract,SL260492
+DC05,"['CT-FRSH, Clause 2' 'CT-FRSH, Clause 3' 'CT-FRSH, Clause 4'
+ 'CT-FRSH, Clause 5']",CT-FRSH,1440.0,C004,2026-12-18 05:24:33.593339,APPROVED,"Shipment delivered by reference date, claim within window, no excluded exceptions, chargeable hours exist, credit amount within approval limit",SL260493
+DC06,"['CT-NOVA, Clause 2' 'CT-NOVA, Clause 3' 'CT-NOVA, Clause 4'
+ 'CT-NOVA, Clause 5']",CT-NOVA,298.08,C001,2026-12-18 05:24:47.638804,APPROVED,"Shipment delivered before reference date, claim within 15-day window, no excluded exception codes, chargeable hours of 23.45 after 0-hour grace period, credit of 298.08 INR within approval limit",SL260494
+DC07,"['CT-URBN, Clause 5']",CT-URBN,0.0,C002,2026-12-18 05:25:08.256929,REJECTED_LATE_CLAIM,"Claim received 8 days after delivery, exceeding the 5-day claim window",SL260495
+DC08,"['CT-LUMN, Clause 3']",CT-LUMN,0.0,C006,2026-12-18 05:25:28.291398,NO_CREDIT,"Shipment was delivered early (negative delay hours), resulting in no chargeable hours for credit",SL260496
+DC09,"['CT-STD, Clause 3']",CT-STD,0.0,C008,2026-12-18 05:25:50.940663,NO_CREDIT,"Shipment was delivered early (negative delay hours), resulting in no chargeable hours for credit",SL260497
+DC10,"['CT-SHKT, Clause 2' 'CT-SHKT, Clause 3' 'CT-SHKT, Clause 4'
+ 'CT-SHKT, Clause 5']",CT-SHKT,462.0,C003,2026-12-18 05:26:18.305027,APPROVED,"Shipment delivered within reference date, claim within window, no excluded exceptions, chargeable hours exist",SL260498
+DC11,"['CT-STD, Clause 2']",CT-STD,0.0,C010,2026-12-18 05:26:31.206549,NOT_ASSESSABLE,"Shipment SL260499 was not delivered by the reference date 2026-11-30 23:59:59 (current status: DEPARTED_HUB, delivery_time: null)",SL260499
+DC12,"['CT-STD, Clause 6']",CT-STD,0.0,C012,2026-12-18 05:26:46.207963,REFER_TO_DAMAGE_CLAIM,"Claim is for damaged goods (crushed cartons), not a delivery performance credit",SL260500
